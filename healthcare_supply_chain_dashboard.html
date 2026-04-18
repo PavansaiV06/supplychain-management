@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthcare Supply Chain — Revenue Cycle Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f7fb; color: #1a1a2e; min-height: 100vh; padding: 2rem 1rem; }
+  .page { max-width: 1100px; margin: 0 auto; }
+
+  .hdr { background: #0C447C; border-radius: 14px; padding: 1.5rem 2rem; margin-bottom: 1.75rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .hdr-left h1 { font-size: 20px; font-weight: 600; color: #E6F1FB; margin-bottom: 4px; }
+  .hdr-left p { font-size: 13px; color: #85B7EB; }
+  .hdr-right { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 5px 12px; border-radius: 20px; font-weight: 500; }
+  .badge-teal { background: #0F6E56; color: #9FE1CB; }
+  .badge-amber { background: #854F0B; color: #FAC775; }
+  .badge-red { background: #791F1F; color: #F7C1C1; }
+
+  .section-lbl { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0 0.875rem; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1rem; }
+  .kpi { background: #fff; border-radius: 10px; padding: 1rem 1.125rem; border: 1px solid #e5e9f0; }
+  .kpi-lbl { font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+  .kpi-val { font-size: 22px; font-weight: 600; }
+  .kpi-meta { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+  .kpi-danger .kpi-val { color: #A32D2D; }
+  .kpi-warn .kpi-val { color: #854F0B; }
+  .kpi-ok .kpi-val { color: #3B6D11; }
+  .kpi-info .kpi-val { color: #185FA5; }
+  .kpi-purple .kpi-val { color: #534AB7; }
+
+  .charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1rem; }
+  .charts-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 1rem; }
+  .cbox { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 1.125rem 1.25rem; }
+  .cbox-title { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 12px; }
+
+  .leg { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; font-size: 11px; color: #6b7280; }
+  .leg span { display: flex; align-items: center; gap: 5px; }
+  .ld { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+
+  .hbar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .hbar-lbl { font-size: 11px; color: #6b7280; width: 62px; flex-shrink: 0; }
+  .hbar-bg { flex: 1; height: 16px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 4px; }
+  .hbar-v { font-size: 12px; font-weight: 500; color: #374151; width: 36px; text-align: right; flex-shrink: 0; }
+
+  .waterfall-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .wf-lbl { font-size: 11px; color: #6b7280; width: 110px; flex-shrink: 0; }
+  .wf-bar-bg { flex: 1; height: 22px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+  .wf-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; }
+  .wf-fill span { font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .wf-blue .wf-fill { background: #B5D4F4; color: #0C447C; }
+  .wf-red .wf-fill { background: #F7C1C1; color: #791F1F; }
+  .wf-green .wf-fill { background: #C0DD97; color: #27500A; }
+
+  .alert-strip { border-radius: 8px; padding: 0.875rem 1rem; display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; border-left: 4px solid; }
+  .alert-red { background: #FCEBEB; border-color: #E24B4A; }
+  .alert-amber { background: #FAEEDA; border-color: #EF9F27; }
+  .alert-green { background: #EAF3DE; border-color: #639922; }
+  .alert-blue { background: #E6F1FB; border-color: #378ADD; }
+  .alert-hed { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .alert-red .alert-hed { color: #791F1F; }
+  .alert-amber .alert-hed { color: #633806; }
+  .alert-green .alert-hed { color: #27500A; }
+  .alert-blue .alert-hed { color: #0C447C; }
+  .alert-body { font-size: 12px; color: #4b5563; line-height: 1.5; }
+
+  .benchmark-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 12px; }
+  .benchmark-row:last-child { border-bottom: none; }
+  .bm-name { color: #374151; font-weight: 500; }
+  .bm-yours { font-weight: 600; }
+  .bm-industry { color: #9ca3af; }
+  .bm-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+  .bm-critical { background: #FCEBEB; color: #791F1F; }
+  .bm-warn { background: #FAEEDA; color: #633806; }
+  .bm-ok { background: #EAF3DE; color: #27500A; }
+
+  hr { border: none; border-top: 1px solid #e5e9f0; margin: 1.5rem 0; }
+  .footer { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #9ca3af; flex-wrap: wrap; gap: 8px; }
+  .footer a { color: #185FA5; text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 700px) {
+    .charts-2, .charts-3 { grid-template-columns: 1fr; }
+    .hdr { flex-direction: column; }
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hdr">
+    <div class="hdr-left">
+      <h1>Healthcare Supply Chain — Revenue Cycle Dashboard</h1>
+      <p>Revenue Cycle Management · Supply Chain Analytics · 200 medical supply items analyzed</p>
+    </div>
+    <div class="hdr-right">
+      <span class="badge badge-teal">RCM Analysis</span>
+      <span class="badge badge-amber">Action Required</span>
+      <span class="badge badge-red">47% Denial Rate</span>
+    </div>
+  </div>
+
+  <div class="section-lbl">Revenue cycle summary — financial KPIs</div>
+  <div class="kpi-row">
+    <div class="kpi kpi-info">
+      <div class="kpi-lbl">Total supply cost</div>
+      <div class="kpi-val">$2.70M</div>
+      <div class="kpi-meta">200 items · avg $13,509/item</div>
+    </div>
+    <div class="kpi kpi-ok">
+      <div class="kpi-lbl">Total reimbursed</div>
+      <div class="kpi-val">$1.85M</div>
+      <div class="kpi-meta">68.6% cost recovery rate</div>
+    </div>
+    <div class="kpi kpi-danger">
+      <div class="kpi-lbl">Reimbursement gap</div>
+      <div class="kpi-val">$850K</div>
+      <div class="kpi-meta">31.4% unrecovered spend</div>
+    </div>
+    <div class="kpi kpi-warn">
+      <div class="kpi-lbl">Unbilled exposure</div>
+      <div class="kpi-val">$756K</div>
+      <div class="kpi-meta">56 items never submitted</div>
+    </div>
+    <div class="kpi kpi-danger">
+      <div class="kpi-lbl">Net revenue loss</div>
+      <div class="kpi-val">$1.61M</div>
+      <div class="kpi-meta">Gap + unbilled combined</div>
+    </div>
+    <div class="kpi kpi-purple">
+      <div class="kpi-lbl">Avg reimbursement / item</div>
+      <div class="kpi-val">$9,266</div>
+      <div class="kpi-meta">Median $8,191</div>
+    </div>
+  </div>
+
+  <div class="section-lbl">Supply chain operational KPIs</div>
+  <div class="kpi-row">
+    <div class="kpi kpi-danger">
+      <div class="kpi-lbl">Claim denial rate</div>
+      <div class="kpi-val">47%</div>
+      <div class="kpi-meta">94 of 200 items denied</div>
+    </div>
+    <div class="kpi kpi-warn">
+      <div class="kpi-lbl">Billing compliance rate</div>
+      <div class="kpi-val">72%</div>
+      <div class="kpi-meta">144 of 200 billed</div>
+    </div>
+    <div class="kpi kpi-danger">
+      <div class="kpi-lbl">High-risk denial rate</div>
+      <div class="kpi-val">100%</div>
+      <div class="kpi-meta">56 items — zero recovery</div>
+    </div>
+    <div class="kpi kpi-warn">
+      <div class="kpi-lbl">Medium-risk denial rate</div>
+      <div class="kpi-val">33%</div>
+      <div class="kpi-meta">16 of 49 medium-risk denied</div>
+    </div>
+    <div class="kpi kpi-ok">
+      <div class="kpi-lbl">Low-risk approval rate</div>
+      <div class="kpi-val">77%</div>
+      <div class="kpi-meta">73 of 95 low-risk approved</div>
+    </div>
+    <div class="kpi kpi-info">
+      <div class="kpi-lbl">Avg cost per unit</div>
+      <div class="kpi-val">$5,266</div>
+      <div class="kpi-meta">Range $29 – $9,892</div>
+    </div>
+  </div>
+
+  <div class="charts-2">
+    <div class="cbox">
+      <div class="cbox-title">Revenue waterfall — cost to recovery</div>
+      <div style="margin-top:10px">
+        <div class="waterfall-row"><div class="wf-lbl">Total cost</div><div class="wf-bar-bg"><div class="wf-fill wf-blue" style="width:100%"><span>$2.70M (100%)</span></div></div></div>
+        <div class="waterfall-row"><div class="wf-lbl">Amount billed</div><div class="wf-bar-bg"><div class="wf-fill wf-blue" style="width:72%"><span>$1.94M (72%)</span></div></div></div>
+        <div class="waterfall-row"><div class="wf-lbl">Reimbursed</div><div class="wf-bar-bg"><div class="wf-fill wf-green" style="width:68.6%"><span>$1.85M (68.6%)</span></div></div></div>
+        <div class="waterfall-row"><div class="wf-lbl">Denied value</div><div class="wf-bar-bg"><div class="wf-fill wf-red" style="width:31.4%"><span>$850K denied</span></div></div></div>
+        <div class="waterfall-row"><div class="wf-lbl">Unbilled risk</div><div class="wf-bar-bg"><div class="wf-fill wf-red" style="width:28%"><span>$756K at risk</span></div></div></div>
+      </div>
+    </div>
+    <div class="cbox">
+      <div class="cbox-title">Claim outcome distribution (200 items)</div>
+      <div class="leg">
+        <span><i class="ld" style="background:#378ADD"></i>Billed &amp; paid (50 — 25%)</span>
+        <span><i class="ld" style="background:#E24B4A"></i>Denied (94 — 47%)</span>
+        <span><i class="ld" style="background:#888780"></i>Not billed (56 — 28%)</span>
+      </div>
+      <div style="position:relative;height:200px">
+        <canvas id="c1" role="img" aria-label="Doughnut: 50 billed and paid, 94 denied, 56 not billed">50 paid, 94 denied, 56 not billed</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-3">
+    <div class="cbox">
+      <div class="cbox-title">Denial rate by risk classification</div>
+      <div style="margin-top:10px">
+        <div class="hbar-row"><div class="hbar-lbl">High risk</div><div class="hbar-bg"><div class="hbar-fill" style="width:100%;background:#E24B4A"></div></div><div class="hbar-v" style="color:#A32D2D">100%</div></div>
+        <div class="hbar-row"><div class="hbar-lbl">Medium</div><div class="hbar-bg"><div class="hbar-fill" style="width:33%;background:#EF9F27"></div></div><div class="hbar-v" style="color:#854F0B">33%</div></div>
+        <div class="hbar-row"><div class="hbar-lbl">Low risk</div><div class="hbar-bg"><div class="hbar-fill" style="width:23%;background:#639922"></div></div><div class="hbar-v" style="color:#3B6D11">23%</div></div>
+      </div>
+      <div style="position:relative;height:120px;margin-top:14px">
+        <canvas id="c2" role="img" aria-label="Bar chart: Low 95 items, Medium 49, High 56">Risk level item counts</canvas>
+      </div>
+    </div>
+    <div class="cbox">
+      <div class="cbox-title">Total spend by supply category</div>
+      <div style="position:relative;height:185px">
+        <canvas id="c3" role="img" aria-label="Horizontal bars: General $2.63M, Vascular $44.8K, Wound Care $29.4K">Category spend breakdown</canvas>
+      </div>
+    </div>
+    <div class="cbox">
+      <div class="cbox-title">Unit cost distribution</div>
+      <div class="leg">
+        <span><i class="ld" style="background:#85B7EB"></i>Item count by cost bracket</span>
+      </div>
+      <div style="position:relative;height:155px">
+        <canvas id="c4" role="img" aria-label="Items by cost bracket: under $2K 18, $2-4K 46, $4-6K 46, $6-8K 43, over $8K 47">Cost distribution fairly even across ranges</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-lbl">Industry benchmark comparison — RCM standards</div>
+  <div class="cbox" style="margin-bottom:1rem">
+    <div class="benchmark-row" style="font-size:11px;color:#9ca3af;padding-bottom:8px">
+      <span style="width:200px">KPI</span><span>Your rate</span><span>Industry benchmark</span><span>Status</span>
+    </div>
+    <div class="benchmark-row">
+      <span class="bm-name" style="width:200px">Claim denial rate</span>
+      <span class="bm-yours" style="color:#A32D2D">47%</span>
+      <span class="bm-industry">5 – 10%</span>
+      <span class="bm-status bm-critical">Critical</span>
+    </div>
+    <div class="benchmark-row">
+      <span class="bm-name" style="width:200px">Billing compliance rate</span>
+      <span class="bm-yours" style="color:#854F0B">72%</span>
+      <span class="bm-industry">95 – 98%</span>
+      <span class="bm-status bm-warn">Below target</span>
+    </div>
+    <div class="benchmark-row">
+      <span class="bm-name" style="width:200px">Cost recovery rate</span>
+      <span class="bm-yours" style="color:#854F0B">68.6%</span>
+      <span class="bm-industry">85 – 92%</span>
+      <span class="bm-status bm-warn">Below target</span>
+    </div>
+    <div class="benchmark-row">
+      <span class="bm-name" style="width:200px">High-risk denial rate</span>
+      <span class="bm-yours" style="color:#A32D2D">100%</span>
+      <span class="bm-industry">&lt; 25%</span>
+      <span class="bm-status bm-critical">Critical</span>
+    </div>
+    <div class="benchmark-row">
+      <span class="bm-name" style="width:200px">Low-risk approval rate</span>
+      <span class="bm-yours" style="color:#3B6D11">77%</span>
+      <span class="bm-industry">88 – 95%</span>
+      <span class="bm-status bm-warn">Improvement needed</span>
+    </div>
+  </div>
+
+  <div class="section-lbl">Revenue cycle analyst — priority action items</div>
+  <div class="alert-strip alert-red">
+    <div><div class="alert-hed">P1 Critical — high-risk item denial block (56 items)</div><div class="alert-body">Every high-risk item is being denied — 100% denial rate with zero reimbursement recovery. Immediate clinical documentation audit, payer-specific pre-authorization workflow, and medical necessity documentation protocol are required. Escalate to CMO and Compliance within 7 days.</div></div>
+  </div>
+  <div class="alert-strip alert-amber">
+    <div><div class="alert-hed">P2 Warning — charge capture failure: 28% of supplies unbilled</div><div class="alert-body">56 items were used but never submitted for reimbursement — estimated $756K potential recovery. Conduct a 30-day charge capture audit, review CDM (Charge Description Master) mapping, and implement automated charge trigger workflows at point of care.</div></div>
+  </div>
+  <div class="alert-strip alert-amber">
+    <div><div class="alert-hed">P2 Warning — 47% overall denial rate vs. 5–10% industry benchmark</div><div class="alert-body">This is 5–9x the industry standard. Root-cause analysis by denial reason code, payer, and supply category is the immediate next step. Focus on coding accuracy, eligibility verification, and authorization workflows.</div></div>
+  </div>
+  <div class="alert-strip alert-blue">
+    <div><div class="alert-hed">P3 Opportunity — medium-risk segment optimization</div><div class="alert-body">49 medium-risk items have a 33% denial rate. Targeted pre-submission clinical review, modifier optimization (e.g., -22, -59), and payer-specific LCD/NCD alignment could recover an estimated $180–$220K annually with focused effort.</div></div>
+  </div>
+  <div class="alert-strip alert-green">
+    <div><div class="alert-hed">Strength — cost profile consistency in General supplies</div><div class="alert-body">196 of 200 items are General category with a wide but consistent cost profile. High-volume usage (avg 2.5 units) presents GPO (Group Purchasing Organization) contract renegotiation opportunity targeting 8–12% cost reduction on top-spend items.</div></div>
+  </div>
+
+  <hr>
+  <div class="footer">
+    <span>Data: 200 synthetic supply records · Senior RCM + Supply Chain Analysis · Built with Claude AI · <a href="https://claude.ai" target="_blank">claude.ai</a></span>
+    <span>For LinkedIn: #HealthcareSupplyChain #RevenueCycleManagement #HealthcareAnalytics #RCM #SupplyChain #DataAnalytics</span>
+  </div>
+
+</div>
+
+<script>
+const gc = 'rgba(0,0,0,0.06)';
+const tc = '#9ca3af';
+
+new Chart(document.getElementById('c1'),{type:'doughnut',data:{labels:['Billed & paid','Denied','Not billed'],datasets:[{data:[50,94,56],backgroundColor:['#378ADD','#E24B4A','#888780'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} items (${Math.round(ctx.raw/200*100)}%)`}}}}});
+
+new Chart(document.getElementById('c2'),{type:'bar',data:{labels:['Low','Medium','High'],datasets:[{data:[95,49,56],backgroundColor:['#639922','#EF9F27','#E24B4A'],borderWidth:0,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} items`}}},scales:{x:{ticks:{color:tc,font:{size:11}},grid:{display:false}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+
+new Chart(document.getElementById('c3'),{type:'bar',data:{labels:['General','Vascular','Wound Care'],datasets:[{data:[2627613,44810,29396],backgroundColor:['#185FA5','#7F77DD','#1D9E75'],borderWidth:0,borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw.toLocaleString()}}},scales:{x:{ticks:{color:tc,font:{size:10},callback:v=>'$'+(v/1000000).toFixed(2)+'M'},grid:{color:gc}},y:{ticks:{color:tc,font:{size:11}},grid:{display:false}}}}});
+
+new Chart(document.getElementById('c4'),{type:'bar',data:{labels:['<$2K','$2–4K','$4–6K','$6–8K','>$8K'],datasets:[{label:'Items',data:[18,46,46,43,47],backgroundColor:'#85B7EB',borderWidth:0,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} items`}}},scales:{x:{ticks:{color:tc,font:{size:11},autoSkip:false},grid:{display:false}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
+</script>
+</body>
+</html>
